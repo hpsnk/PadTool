@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS坐标移动计算器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="number"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .control-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 15px;
+        }
+        .distance-input {
+            flex: 1;
+        }
+        .direction-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .direction-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .vertical-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .horizontal-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            min-width: 60px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .result-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9f7ef;
+            border-radius: 4px;
+        }
+        .result-values {
+            flex: 1;
+        }
+        .result p {
+            margin: 5px 0;
+        }
+        #apply-btn {
+            background-color: #2196F3;
+            margin-left: 15px;
+        }
+        #apply-btn:hover {
+            background-color: #0b7dda;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>GPS坐标移动计算器</h1>
+        
+        <div class="input-group">
+            <label for="latitude">纬度:</label>
+            <input type="number" id="latitude" step="0.00001" placeholder="例如: 45.12345">
+        </div>
+        
+        <div class="input-group">
+            <label for="longitude">经度:</label>
+            <input type="number" id="longitude" step="0.00001" placeholder="例如: -122.67890">
+        </div>
+        
+        <div class="direction-group">
+            <div class="direction-row">
+                <div class="distance-input">
+                    <label for="vertical-distance">上下移动距离 (米):</label>
+                    <input type="number" id="vertical-distance" placeholder="输入上下移动距离" style="width: 100%">
+                </div>
+                <div class="vertical-buttons">
+                    <button id="north">北 ↑</button>
+                    <button id="south">南 ↓</button>
+                </div>
+            </div>
+            
+            <div class="direction-row">
+                <div class="distance-input">
+                    <label for="horizontal-distance">左右移动距离 (米):</label>
+                    <input type="number" id="horizontal-distance" placeholder="输入左右移动距离" style="width: 100%">
+                </div>
+                <div class="horizontal-buttons">
+                    <button id="west">西 ←</button>
+                    <button id="east">东 →</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="result-container">
+            <div class="result-values">
+                <h3>计算结果</h3>
+                <p>新纬度: <span id="new-latitude">-</span></p>
+                <p>新经度: <span id="new-longitude">-</span></p>
+            </div>
+            <button id="apply-btn">设为当前位置</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const EARTH_RADIUS = 6371000;
+            
+            const latitudeInput = document.getElementById('latitude');
+            const longitudeInput = document.getElementById('longitude');
+            const verticalDistanceInput = document.getElementById('vertical-distance');
+            const horizontalDistanceInput = document.getElementById('horizontal-distance');
+            const newLatitudeSpan = document.getElementById('new-latitude');
+            const newLongitudeSpan = document.getElementById('new-longitude');
+            const applyBtn = document.getElementById('apply-btn');
+            
+            const northBtn = document.getElementById('north');
+            const southBtn = document.getElementById('south');
+            const eastBtn = document.getElementById('east');
+            const westBtn = document.getElementById('west');
+            
+            northBtn.addEventListener('click', () => move('north'));
+            southBtn.addEventListener('click', () => move('south'));
+            eastBtn.addEventListener('click', () => move('east'));
+            westBtn.addEventListener('click', () => move('west'));
+            
+            applyBtn.addEventListener('click', applyNewCoordinates);
+            
+            function move(direction) {
+                const lat = parseFloat(latitudeInput.value);
+                const lng = parseFloat(longitudeInput.value);
+                let distance;
+                
+                if (direction === 'north' || direction === 'south') {
+                    distance = parseFloat(verticalDistanceInput.value);
+                } else {
+                    distance = parseFloat(horizontalDistanceInput.value);
+                }
+                
+                if (isNaN(lat) || isNaN(lng) || isNaN(distance)) {
+                    alert('请输入有效的坐标和距离');
+                    return;
+                }
+                
+                let newLat = lat;
+                let newLng = lng;
+                const latRad = lat * Math.PI / 180;
+                
+                switch(direction) {
+                    case 'north':
+                        newLat = lat + (distance / EARTH_RADIUS) * (180 / Math.PI);
+                        break;
+                    case 'south':
+                        newLat = lat - (distance / EARTH_RADIUS) * (180 / Math.PI);
+                        break;
+                    case 'east':
+                        newLng = lng + (distance / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(latRad);
+                        break;
+                    case 'west':
+                        newLng = lng - (distance / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(latRad);
+                        break;
+                }
+                
+                newLatitudeSpan.textContent = newLat.toFixed(5);
+                newLongitudeSpan.textContent = newLng.toFixed(5);
+            }
+            
+            function applyNewCoordinates() {
+                const newLat = newLatitudeSpan.textContent;
+                const newLng = newLongitudeSpan.textContent;
+                
+                if (newLat === '-' || newLng === '-') {
+                    alert('请先计算新坐标');
+                    return;
+                }
+                
+                latitudeInput.value = newLat;
+                longitudeInput.value = newLng;
+                alert('当前位置已更新为计算结果');
+            }
+        });
+    </script>
+</body>
+</html>
