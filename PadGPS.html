@@ -22,9 +22,10 @@
             margin-bottom: 15px;
         }
         label {
-            display: block;
-            margin-bottom: 5px;
+            display: inline;
+            margin-bottom: 1px;
             font-weight: bold;
+            width: 200px;
         }
         input[type="number"] {
             padding: 8px;
@@ -94,11 +95,31 @@
         #apply-btn:hover {
             background-color: #0b7dda;
         }
+        .mode-selection {
+            margin: 15px 0;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+        }
+        .mode-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .scale-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .scale-options label {
+            display: inline-block;
+            margin-right: 5px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>GPS坐标移动计算器</h1>
+        <h3>GPS坐标移动计算器</h3>
         
         <div class="input-group">
             <label for="latitude">纬度:</label>
@@ -110,11 +131,28 @@
             <input type="number" id="longitude" step="0.00001" placeholder="例如: -122.67890">
         </div>
         
+        <div class="mode-selection">
+            <label>移动方式:</label>
+            <div class="mode-options">
+                <label><input type="radio" name="moveMode" value="distance" checked> 按距离移动</label>
+                <label><input type="radio" name="moveMode" value="grid"> 按格子移动</label>
+            </div>
+            
+            <div id="grid-scale-options" style="display: none;">
+                <label>标度选择:</label>
+                <div class="scale-options">
+                    <label><input type="radio" name="gridScale" value="1km"> 1KM</label>
+                    <label><input type="radio" name="gridScale" value="5km" checked> 5KM</label>
+                    <label><input type="radio" name="gridScale" value="10km"> 10KM</label>
+                </div>
+            </div>
+        </div>
+        
         <div class="direction-group">
             <div class="direction-row">
                 <div class="distance-input">
-                    <label for="vertical-distance">上下移动距离 (米):</label>
-                    <input type="number" id="vertical-distance" placeholder="输入上下移动距离">
+                    <label for="vertical-distance">上下移动:</label>
+                    <input type="number" id="vertical-distance" placeholder="输入移动距离/格子数">
                 </div>
                 <div class="horizontal-buttons">
                     <button id="north">↑北</button>
@@ -124,8 +162,8 @@
             
             <div class="direction-row">
                 <div class="distance-input">
-                    <label for="horizontal-distance">左右移动距离 (米):</label>
-                    <input type="number" id="horizontal-distance" placeholder="输入左右移动距离">
+                    <label for="horizontal-distance">左右移动:</label>
+                    <input type="number" id="horizontal-distance" placeholder="输入移动距离/格子数">
                 </div>
                 <div class="horizontal-buttons">
                     <button id="west">←西</button>
@@ -156,11 +194,32 @@
             const newLatitudeSpan = document.getElementById('new-latitude');
             const newLongitudeSpan = document.getElementById('new-longitude');
             const applyBtn = document.getElementById('apply-btn');
+            const gridScaleOptions = document.getElementById('grid-scale-options');
             
             const northBtn = document.getElementById('north');
             const southBtn = document.getElementById('south');
             const eastBtn = document.getElementById('east');
             const westBtn = document.getElementById('west');
+            
+            // 移动方式单选按钮
+            const moveModeRadios = document.querySelectorAll('input[name="moveMode"]');
+            // 标度单选按钮
+            const gridScaleRadios = document.querySelectorAll('input[name="gridScale"]');
+            
+            // 移动方式切换事件
+            moveModeRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.value === 'grid') {
+                        gridScaleOptions.style.display = 'block';
+                        verticalDistanceInput.placeholder = '输入移动格子数';
+                        horizontalDistanceInput.placeholder = '输入移动格子数';
+                    } else {
+                        gridScaleOptions.style.display = 'none';
+                        verticalDistanceInput.placeholder = '输入移动距离(米)';
+                        horizontalDistanceInput.placeholder = '输入移动距离(米)';
+                    }
+                });
+            });
             
             northBtn.addEventListener('click', () => move('north'));
             southBtn.addEventListener('click', () => move('south'));
@@ -174,6 +233,9 @@
                 const lng = parseFloat(longitudeInput.value);
                 let distance;
                 
+                // 获取当前移动方式
+                const moveMode = document.querySelector('input[name="moveMode"]:checked').value;
+                
                 if (direction === 'north' || direction === 'south') {
                     distance = parseFloat(verticalDistanceInput.value);
                 } else {
@@ -181,8 +243,27 @@
                 }
                 
                 if (isNaN(lat) || isNaN(lng) || isNaN(distance)) {
-                    // alert('请输入有效的坐标和距离');
                     return;
+                }
+                
+                // 如果是按格子移动，转换为实际距离
+                if (moveMode === 'grid') {
+                    const gridScale = document.querySelector('input[name="gridScale"]:checked').value;
+                    let gridSize = 0;
+                    
+                    switch(gridScale) {
+                        case '1km':
+                            gridSize = 50; // 1格=50m
+                            break;
+                        case '5km':
+                            gridSize = 225; // 1格=225m
+                            break;
+                        case '10km':
+                            gridSize = 425; // 1格=400m
+                            break;
+                    }
+                    
+                    distance = distance * gridSize;
                 }
                 
                 let newLat = lat;
@@ -193,24 +274,24 @@
                     case 'north':
                         // 纬度变化，上移(加)
                         newLat = lat + (distance / EARTH_RADIUS) * (180 / Math.PI);
+                        newLatitudeSpan.textContent = newLat.toFixed(5);
                         break;
                     case 'south':
                         // 纬度变化，下移(减)
                         newLat = lat - (distance / EARTH_RADIUS) * (180 / Math.PI);
+                        newLatitudeSpan.textContent = newLat.toFixed(5);
                         break;
                     case 'east':
                         // 经度变化，右移(加)
                         newLng = lng + (distance / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(latRad);
+                        newLongitudeSpan.textContent = newLng.toFixed(5);
                         break;
                     case 'west':
                         // 经度变化，左移(减)
                         newLng = lng - (distance / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(latRad);
+                        newLongitudeSpan.textContent = newLng.toFixed(5);
                         break;
                 }
-                
-                
-                newLatitudeSpan.textContent = newLat.toFixed(5);
-                newLongitudeSpan.textContent = newLng.toFixed(5);
             }
             
             function applyNewCoordinates() {
@@ -224,7 +305,6 @@
                 
                 latitudeInput.value = newLat;
                 longitudeInput.value = newLng;
-                //alert('当前位置已更新为计算结果');
             }
         });
     </script>
