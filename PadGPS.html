@@ -7,7 +7,7 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 600px;
+            max-width: 400px;
             margin: 0 auto;
             padding: 20px;
             background-color: #f5f5f5;
@@ -67,7 +67,6 @@
             border: none;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 16px;
             min-width: 60px;
         }
         button:hover {
@@ -115,22 +114,22 @@
             <div class="direction-row">
                 <div class="distance-input">
                     <label for="vertical-distance">上下移动距离 (米):</label>
-                    <input type="number" id="vertical-distance" placeholder="输入上下移动距离" style="width: 100%">
+                    <input type="number" id="vertical-distance" placeholder="输入上下移动距离">
                 </div>
-                <div class="vertical-buttons">
-                    <button id="north">北 ↑</button>
-                    <button id="south">南 ↓</button>
+                <div class="horizontal-buttons">
+                    <button id="north">↑北</button>
+                    <button id="south">↓南</button>
                 </div>
             </div>
             
             <div class="direction-row">
                 <div class="distance-input">
                     <label for="horizontal-distance">左右移动距离 (米):</label>
-                    <input type="number" id="horizontal-distance" placeholder="输入左右移动距离" style="width: 100%">
+                    <input type="number" id="horizontal-distance" placeholder="输入左右移动距离">
                 </div>
                 <div class="horizontal-buttons">
-                    <button id="west">西 ←</button>
-                    <button id="east">东 →</button>
+                    <button id="west">←西</button>
+                    <button id="east">→东</button>
                 </div>
             </div>
         </div>
@@ -147,6 +146,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // 地球的半径(米)
             const EARTH_RADIUS = 6371000;
             
             const latitudeInput = document.getElementById('latitude');
@@ -181,7 +181,7 @@
                 }
                 
                 if (isNaN(lat) || isNaN(lng) || isNaN(distance)) {
-                    alert('请输入有效的坐标和距离');
+                    // alert('请输入有效的坐标和距离');
                     return;
                 }
                 
@@ -191,18 +191,23 @@
                 
                 switch(direction) {
                     case 'north':
+                        // 纬度变化，上移(加)
                         newLat = lat + (distance / EARTH_RADIUS) * (180 / Math.PI);
                         break;
                     case 'south':
+                        // 纬度变化，下移(减)
                         newLat = lat - (distance / EARTH_RADIUS) * (180 / Math.PI);
                         break;
                     case 'east':
+                        // 经度变化，右移(加)
                         newLng = lng + (distance / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(latRad);
                         break;
                     case 'west':
+                        // 经度变化，左移(减)
                         newLng = lng - (distance / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(latRad);
                         break;
                 }
+                
                 
                 newLatitudeSpan.textContent = newLat.toFixed(5);
                 newLongitudeSpan.textContent = newLng.toFixed(5);
@@ -219,7 +224,7 @@
                 
                 latitudeInput.value = newLat;
                 longitudeInput.value = newLng;
-                alert('当前位置已更新为计算结果');
+                //alert('当前位置已更新为计算结果');
             }
         });
     </script>
